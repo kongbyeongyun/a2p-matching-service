@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}A2P 매칭시스템{% endblock %}</title>
+<style>
+  :root{ --navy:#2F5597; --navy2:#3f68b0; --bg:#f4f6fa; --line:#e2e7f0; --ink:#1f2733; --muted:#7a869a; --red:#C00000; --green:#1a7f4b; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; font-family:-apple-system,"Apple SD Gothic Neo",sans-serif; background:var(--bg); color:var(--ink); }
+  a{ color:inherit; text-decoration:none; }
+  .layout{ display:flex; min-height:100vh; }
+  .side{ width:210px; background:var(--navy); color:#dfe7f5; padding:22px 0; position:sticky; top:0; height:100vh; }
+  .brand{ font-size:17px; font-weight:800; color:#fff; padding:0 22px 4px; }
+  .brand small{ display:block; font-size:11px; font-weight:400; color:#9fb3d8; margin-top:3px; }
+  .nav{ margin-top:26px; }
+  .nav a{ display:block; padding:11px 22px; font-size:14px; color:#c3d1ea; border-left:3px solid transparent; }
+  .nav a:hover{ background:rgba(255,255,255,.06); color:#fff; }
+  .nav a.on{ background:rgba(255,255,255,.10); color:#fff; border-left-color:#fff; font-weight:700; }
+  .main{ flex:1; padding:26px 34px; max-width:1520px; margin:0 auto; width:100%; }
+  h1{ font-size:20px; margin:0 0 4px; }
+  .sub{ color:var(--muted); font-size:13px; margin-bottom:22px; }
+  .cards{ display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:24px; }
+  .card{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+  .card .n{ font-size:26px; font-weight:800; color:var(--navy); }
+  .card .l{ font-size:12.5px; color:var(--muted); margin-top:3px; }
+  .panel{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-bottom:20px; }
+  .panel h2{ font-size:15px; margin:0 0 14px; color:var(--navy); }
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  th,td{ padding:9px 10px; text-align:left; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th{ background:#f7f9fc; color:#51607a; font-weight:700; font-size:12px; }
+  tr:hover td{ background:#fafbfe; }
+  .tag{ display:inline-block; padding:2px 9px; border-radius:20px; font-size:11.5px; font-weight:700; }
+  .t-call{ background:#fde9e9; color:var(--red); }
+  .t-mail{ background:#e7f0ff; color:var(--navy); }
+  .t-type{ background:#eef1f6; color:#51607a; }
+  .t-new{ background:#e6f7ec; color:var(--green); }
+  .t-re{ background:#f7ecd3; color:#8a6100; }
+  .scroll-box{ max-height:52vh; overflow:auto; border:1px solid var(--line); border-radius:8px; }
+  .scroll-box table{ margin:0; }
+  .scroll-box th{ position:sticky; top:0; z-index:1; }
+  .num{ text-align:right; font-variant-numeric:tabular-nums; }
+  .btn{ display:inline-block; background:var(--navy); color:#fff; padding:9px 16px; border-radius:8px; font-size:13px; border:none; cursor:pointer; }
+  select,input{ padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-size:13px; background:#fff; }
+  .filters{ display:flex; gap:10px; flex-wrap:wrap; align-items:end; margin-bottom:16px; }
+  .filters label{ font-size:11.5px; color:var(--muted); display:block; margin-bottom:4px; }
+  .pill{ font-size:12px; color:var(--muted); }
+  .empty{ color:var(--muted); font-size:13px; padding:30px; text-align:center; }
+  .barrow{ display:flex; align-items:center; gap:8px; margin:5px 0; font-size:12.5px; }
+  .bar{ height:9px; background:var(--navy2); border-radius:5px; }
+  /* 세로 막대그래프 — 분야가 많아도 가로 폭을 써서 한눈에 보이게 */
+  .vbars{ display:flex; align-items:flex-end; gap:6px; padding-top:8px; overflow-x:auto; }
+  .vcol{ flex:1 1 0; min-width:20px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; }
+  .vcount{ font-size:11px; font-weight:700; color:#51607a; margin-bottom:3px; }
+  .vbar{ width:66%; max-width:26px; min-height:3px; background:var(--navy2); border-radius:5px 5px 0 0; transition:background .12s; }
+  .vcol:hover .vbar{ background:var(--navy); }
+  .vlabel{ margin-top:7px; height:118px; font-size:11px; color:var(--muted); writing-mode:vertical-rl; text-orientation:mixed; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .vcol:hover .vlabel{ color:var(--ink); }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="side">
+    <a class="brand" href="/" style="display:block; cursor:pointer">A2P 매칭시스템</a>
+    <nav class="nav">
+      <a href="/" class="{{ 'on' if page=='home' }}">메인</a>
+      <a href="/rescue" class="{{ 'on' if page=='rescue' }}">단지별 업체 매칭</a>
+      <a href="/collect" class="{{ 'on' if page=='collect' }}">이메일 수집</a>
+      <a href="/match" class="{{ 'on' if page=='match' }}">업체DB</a>
+      <a href="/price" class="{{ 'on' if page=='price' }}">전국 평균 시세표</a>
+      <a href="/unsubscribed" class="{{ 'on' if page=='unsubscribed' }}">수신거부 업체 목록</a>
+      <a href="/consented" class="{{ 'on' if page=='consented' }}">혜택 수신동의 업체</a>
+    </nav>
+  </aside>
+  <main class="main">
+    {% block body %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

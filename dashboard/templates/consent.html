@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공고 확인 — A2P 아파트 장터</title>
+<style>
+  :root{ --navy:#2F5597; --ink:#1f2733; --muted:#7a869a; --line:#e2e7f0; --red:#C00000; }
+  *{ box-sizing:border-box; }
+  body{ font-family:-apple-system,"Apple SD Gothic Neo",sans-serif; background:#f4f6fa;
+        display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; padding:24px; }
+  .box{ background:#fff; border-radius:14px; padding:32px 34px; box-shadow:0 2px 14px rgba(0,0,0,.08);
+        max-width:440px; width:100%; word-break:keep-all; }
+  .brand{ font-size:13px; font-weight:800; color:var(--red); letter-spacing:.3px; margin-bottom:8px; }
+  h1{ font-size:19px; color:var(--ink); margin:0 0 10px; line-height:1.45; }
+  p{ color:#48505c; font-size:13.5px; line-height:1.65; margin:0 0 20px; }
+  .hi{ color:var(--navy); font-weight:700; }
+  .agree{ display:flex; align-items:flex-start; gap:11px; padding:15px 16px; border:1.5px solid var(--line);
+          border-radius:11px; cursor:pointer; transition:border-color .12s, background .12s; }
+  .agree:hover{ border-color:#bcccea; }
+  .agree.on{ border-color:var(--navy); background:#f3f7ff; }
+  .agree input{ width:21px; height:21px; margin-top:1px; accent-color:var(--navy); flex:none; }
+  .agree span{ font-size:14.5px; color:var(--ink); font-weight:700; }
+  .agree span small{ display:block; font-weight:400; color:var(--muted); font-size:12px; margin-top:4px; line-height:1.5; }
+  .perks{ list-style:none; margin:0 0 18px; padding:14px 16px; background:#f3f7ff; border:1px solid #dbe6fb;
+          border-radius:11px; }
+  .perks li{ font-size:13px; color:#3a4657; line-height:1.55; padding:3px 0; }
+  .perks li b{ color:var(--ink); }
+  /* 안내·법령은 기본으로 접어둔다 — 대부분 안 읽고 넘어가므로 방해되지 않게 */
+  .more{ margin-top:12px; border-top:1px solid var(--line); padding-top:10px; }
+  .more summary{ list-style:none; cursor:pointer; font-size:12px; color:var(--muted); user-select:none;
+                 display:flex; align-items:center; gap:5px; }
+  .more summary::-webkit-details-marker{ display:none; }
+  .more summary::before{ content:"▸"; font-size:10px; transition:transform .15s; }
+  .more[open] summary::before{ transform:rotate(90deg); }
+  .more-body{ margin-top:10px; font-size:12px; color:#5b6472; line-height:1.75; }
+  .more-body b{ color:var(--ink); }
+  .more-body .law{ margin-top:8px; color:var(--muted); font-size:11.5px; }
+  .btn{ width:100%; background:var(--navy); color:#fff; border:none; border-radius:11px; padding:15px;
+        font-size:15px; font-weight:700; cursor:pointer; margin-top:18px; }
+  .btn:disabled{ background:#b7c1d6; cursor:not-allowed; }
+  .skip{ display:block; text-align:center; margin-top:13px; font-size:13px; color:var(--muted);
+         text-decoration:underline; }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="brand">A2P 아파트 장터</div>
+  <h1>입찰 공고 확인 전,<br>이 정보·소식도 함께 받아보시겠어요?</h1>
+  <p>{% if company %}<span class="hi">{{ company }}</span>님, {% endif %}아래에 동의하시면 맞춤형 입찰 공고 안내 메일에
+     아파트 장터 소개와 유용한 정보·소식이 함께 담겨 발송됩니다. 동의하지 않으셔도 공고 조회·입찰 이용,
+     공고 안내 수신에는 아무런 제한이 없으며, 원치 않으시면 언제든 수신거부하실 수 있습니다.</p>
+
+  <ul class="perks">
+    <li>⚡ <b>새 편의 기능 소식</b> — 입찰 준비가 더 편해지는 아파트 장터 업데이트를 가장 먼저</li>
+    <li>🎉 <b>회원 이벤트·프로모션</b> — 아파트 장터가 준비하는 소식을 가장 먼저</li>
+    <li>📊 <b>지역·업종 낙찰가 동향</b> — 우리 분야는 요즘 어느 정도에 낙찰되는지 시세 정보</li>
+  </ul>
+
+  <form method="post" action="/consent">
+    <input type="hidden" name="t" value="{{ token }}">
+    <label class="agree" id="agreeBox">
+      <input type="checkbox" name="agree" id="agree" onchange="sync()">
+      <span>[선택] 아파트 장터 정보·소식 수신에 동의합니다.
+        <small>위 소식·정보를 이메일로 받아봅니다. 언제든 한 번에 수신거부할 수 있어요.</small></span>
+    </label>
+
+    <details class="more">
+      <summary>수신동의 안내 · 관련 법령 자세히 보기</summary>
+      <div class="more-body">
+        · <b>수집·이용 목적</b> : 플랫폼 이벤트·프로모션, 신규 기능, 낙찰가 동향 등 부가 서비스 정보 제공<br>
+        · <b>수집 항목</b> : 이메일 주소, 전화·팩스번호, 회사명, 담당자명<br>
+        · <b>전송 방법</b> : 이메일<br>
+        · <b>보유·이용 기간</b> : 수신동의 철회 시 또는 회원 탈퇴 시까지<br>
+        · <b>동의 거부권</b> : 본 설정은 선택 사항이며, <b>거부하셔도 공고 조회·입찰 이용에 제한이 없습니다.</b><br>
+        · <b>철회 방법</b> : 언제든지 메일 하단의 <b>수신거부</b> 링크로 즉시 철회할 수 있습니다.
+        <div class="law">본 동의는 「정보통신망 이용촉진 및 정보보호 등에 관한 법률」 제50조 및
+          「개인정보 보호법」 제22조에 따른 수신 동의로, 회원 가입이나 별도 비용과 무관합니다.</div>
+      </div>
+    </details>
+
+    <button class="btn" id="go" type="submit" disabled>정보·소식 받고 공고 보기 →</button>
+  </form>
+  <a class="skip" href="/proceed?t={{ token | urlencode }}">바로 공고 보기 →</a>
+</div>
+<script>
+  function sync(){
+    const c = document.getElementById('agree');
+    document.getElementById('go').disabled = !c.checked;
+    document.getElementById('agreeBox').classList.toggle('on', c.checked);
+  }
+  sync();
+</script>
+</body>
+</html>

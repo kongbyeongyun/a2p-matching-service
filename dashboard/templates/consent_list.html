@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% set page="consented" %}
+{% block body %}
+<h1>혜택 수신동의 업체 <span class="pill">· {{ rows|length }}곳</span></h1>
+<div class="sub">공고 확인 화면에서 '혜택·부가 서비스 알림'에 동의한 업체 —
+  프로모션·리포트·할인 혜택 등 홍보성 메일을 보낼 수 있는 발송 대상 DB입니다</div>
+
+<div class="panel">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
+    <h2 style="margin:0">동의 명단</h2>
+    {% if rows %}<a class="btn" href="/consented/export.csv" style="text-decoration:none">CSV 내려받기</a>{% endif %}
+  </div>
+  {% if rows %}
+  <table>
+    <tr><th>업체명</th><th>이메일</th><th>동의일시</th><th>동의 경로(공고)</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.업체명 or '—' }}</td>
+      <td>{{ r.이메일 }}</td>
+      <td>{{ r.동의일시 }}</td>
+      <td class="pill">{{ r.경로공고 or '—' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <div class="empty">아직 혜택 알림에 동의한 업체가 없습니다. 발송한 메일에서 업체가 공고를 열어보며 혜택 알림에 동의하면 여기에 쌓입니다.</div>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <h2 style="margin:0 0 4px">혜택 알림 없이 공고만 본 업체 <span class="pill">· {{ declined|length }}곳</span></h2>
+  <div class="sub" style="margin:0 0 12px">'바로 공고 보기'로 넘어간 업체 — 관심은 있으나 혜택 알림은 설정 안 한 층입니다.
+    <b>수신거부가 아니므로 기본 공고 알림은 계속 보낼 수 있습니다</b>(홍보성 메일만 제외).</div>
+  {% if declined %}
+  <table>
+    <tr><th>업체명</th><th>이메일</th><th>열람일시</th><th>공고</th></tr>
+    {% for r in declined %}
+    <tr style="color:var(--muted)">
+      <td>{{ r.업체명 or '—' }}</td>
+      <td>{{ r.이메일 }}</td>
+      <td>{{ r.열람일시 }}</td>
+      <td class="pill">{{ r.경로공고 or '—' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <div class="empty">아직 없습니다.</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+{% set page="rescue" %}
+{% block body %}
+<h1>단지별 업체 매칭</h1>
+<div class="sub">A2P 모집중 공고 → 같은 지역·분야·유형에 낙찰 이력이 있는 업체 전원에게 이메일 발송
+  {% if stale %}<span class="pill">· 최신 공고를 백그라운드에서 불러오는 중…</span>{% endif %}
+</div>
+
+<div style="display:grid; grid-template-columns:340px 1fr; gap:20px; align-items:start">
+  <div class="panel" style="max-height:78vh; overflow:auto">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px">
+      <h2 style="margin:0">모집중 공고 {{ bids|length }}건</h2>
+      <select onchange="changeSort(this.value)" style="font-size:12px; padding:6px 8px">
+        {% for k, label in sort_options.items() %}
+        <option value="{{ k }}" {{ 'selected' if k==sort }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <input type="text" id="danjiSearch" placeholder="단지명으로 찾기…" oninput="filterBids(this.value)"
+           style="width:100%; margin-bottom:10px; font-size:13px">
+    {% if bids %}
+    <table style="table-layout:fixed; width:100%" id="bidTable">
+      {% for b in bids %}
+      {% set is_sent = b.bidNum in sent_bids %}
+      <tr data-danji="{{ b.단지명 }}" onclick="location.href='/rescue?bid={{ b.번호 }}&sort={{ sort }}'"
+          style="cursor:pointer; {% if detail and detail.bid.번호==b.번호 %}background:#eef3fc{% elif is_sent %}background:#f4f5f7{% endif %}">
+        <td style="white-space:normal; word-break:keep-all{% if is_sent %}; color:#9096a0{% endif %}">
+          <div style="font-weight:600">{{ b.단지명 }}
+            <span class="tag {{ 't-re' if b.공고구분 in ('재공고','수정') else 't-new' }}">{{ b.공고구분 }}</span>
+            {% if is_sent %}<span class="tag" style="background:#e3e6ea; color:#5b616b">발송됨 {{ sent_at[b.bidNum] }}</span>{% endif %}</div>
+          <div style="font-size:12px; {% if is_sent %}color:#9096a0{% else %}color:#444{% endif %}; margin:2px 0">{{ b.공고명 }}</div>
+          <div class="pill" style="white-space:normal">{{ b.지역 }} · {{ b.분야 }} · <span class="tag t-type">{{ b.유형 }}</span> · 마감 {{ b.마감일시 }}</div>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<div class="empty">모집중 공고 없음</div>{% endif %}
+  </div>
+
+  <div>
+    {% if detail %}
+    <div class="panel">
+      <h2>{{ detail.bid.단지명 }}
+        <span class="tag {{ 't-re' if detail.bid.공고구분 in ('재공고','수정') else 't-new' }}">{{ detail.bid.공고구분 }}</span></h2>
+      <div style="font-size:14px; color:#333; margin:-6px 0 8px">{{ detail.bid.공고명 }}</div>
+      <div class="pill" style="margin-bottom:8px">
+        {{ detail.bid.지역 }} · {{ detail.bid.분야 }} ·
+        <span class="tag t-type">{{ detail.bid.유형 }}</span> ·
+        {{ detail.bid.세대수 or '세대수 미상' }}{% if detail.bid.세대수 %}세대 ({{ detail.bid.세대구간 }}){% endif %}
+      </div>
+      <div style="font-size:13px">마감: <b>{{ detail.bid.마감일시 }}</b>
+        &nbsp;|&nbsp; <a href="{{ detail.bid.링크 }}" target="_blank">공고 원문 보기 ↗</a></div>
+    </div>
+
+    <div class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px">
+        <h2 style="margin:0">매칭 업체 {{ detail.cands|length }}곳</h2>
+        <label style="font-size:12.5px; color:var(--muted)">
+          <input type="checkbox" id="selAll" checked onchange="toggleAll(this)"> 추천 업체 전체선택
+          <span class="pill" style="background:#fde9e9; color:#a33">관련성 낮음·오래된 이력·발송됨 제외</span>
+          · <b><span id="selCountTop">0</span>곳 선택됨</b>
+          {% if detail.동의건수 %}· <span class="pill">이 중 혜택 동의 {{ detail.동의건수 }}곳은 자동으로 광고 템플릿 발송</span>{% endif %}
+        </label>
+      </div>
+      {% if detail.cands %}
+      <div class="scroll-box">
+      <table>
+        <tr><th></th><th>업체명</th><th class="num">낙찰</th><th class="num">낙찰률</th>
+            <th>최근낙찰</th><th>전화</th><th>이메일</th><th>대표</th><th>액션</th></tr>
+        {% for r in detail.cands %}
+        <tr {% if r.오래된이력 or r.발송됨 or r.관련성낮음 %}style="color:var(--muted)"{% endif %}>
+          <td>{% if r.이메일 %}<input type="checkbox" class="recip" {{ '' if (r.오래된이력 or r.발송됨 or r.관련성낮음) else 'checked' }}
+              data-eligible="{{ '0' if (r.오래된이력 or r.발송됨 or r.관련성낮음) else '1' }}"
+              data-sim="{{ r.유사도 or 0 }}" data-wins="{{ r.분야낙찰 or 0 }}"
+              data-fields="{{ r.주력분야 or '' }}" data-evidence="{{ r.근거공고 or '' }}"
+              data-flag="{{ r.제외사유 if r.제외사유 else ('관련성낮음' if r.관련성낮음 else ('오래된이력' if r.오래된이력 else ('발송됨' if r.발송됨 else ''))) }}"
+              data-name="{{ r.업체명 }}" data-mail="{{ r.이메일 }}" data-consent="{{ '1' if r.동의여부 else '0' }}">{% endif %}</td>
+          <td><b>{{ r.업체명 }}</b>
+            {% if r.동의여부 %}<span class="tag" style="background:#f3f7ff; color:#2F5597">혜택 동의</span>{% endif %}
+            {% if r.발송됨 %}<span class="tag" style="background:#dbeafe; color:#1e40af">발송됨 {{ r.발송일시 }}</span>{% endif %}
+            {% if r.관련성낮음 %}<span class="tag" style="background:#fde9e9; color:#a33">{{ r.제외사유 or '관련성 낮음' }}</span>{% endif %}
+            {% if r.오래된이력 %}<span class="tag" style="background:#f7ecd3; color:#8a6100">오래된 이력</span>{% endif %}
+            {% if r.주력분야 or r.근거공고 %}
+            <div style="font-size:11.5px; color:var(--muted); line-height:1.5; margin-top:3px; word-break:keep-all">
+              {% if r.주력분야 %}<b style="color:#5b6472">{{ r.주력분야 }}</b>{% endif %}
+              {% if r.근거공고 %}<br>↳ 유사 이력: {{ r.근거공고 }}{% endif %}
+            </div>{% endif %}</td>
+          <td class="num">{{ r.낙찰 }}</td>
+          <td class="num">{{ r.낙찰률 }}%</td>
+          <td>{{ r.최근낙찰일 or '—' }}</td>
+          <td>{{ r.전화 or '—' }}</td>
+          <td>{% if r.이메일 %}{{ r.이메일 }}{% else %}—{% endif %}</td>
+          <td>{{ r.대표 }}</td>
+          <td><span class="tag {{ 't-call' if r.액션=='전화' else 't-mail' }}">{{ r.액션 }}</span></td>
+        </tr>
+        {% endfor %}
+      </table>
+      </div>
+      <div class="pill" style="margin-top:8px">
+        표 안에서 스크롤됩니다 — <b>'관련성 낮음'</b> = 이 공고 내용과 그 업체의 실제 낙찰 이력이 거의 겹치지 않음(분야 코드만 같고 하는 일이 다를 수 있음).
+        <b>'오래된 이력'</b> = 최근 낙찰이 3년(설정값)보다 오래됨(폐업·이전 가능성). 둘 다 기본 발송대상에서는 빠지지만 목록엔 남아 있어 필요하면 직접 체크할 수 있습니다.
+      </div>
+      {% else %}
+      <div class="empty">이 지역·분야·유형에 낙찰 이력이 있는 업체가 없습니다.</div>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <h2>이메일 작성 <span class="pill">· NCP Cloud Outbound Mailer로 발송 {% if not detail.mailer_ready %}(미설정){% endif %}</span></h2>
+      {% if detail.현장설명회지남 %}
+      <div style="font-size:13px; color:var(--red); font-weight:600; background:#fde9e9; border:1px solid #f5c2c2;
+           border-radius:8px; padding:11px 13px; margin-bottom:12px">
+        ⚠ 이 공고는 <b>현장설명회가 이미 종료</b>되었습니다 (일시: {{ detail.bid.현장설명회 }}).<br>
+        참석하지 않은 업체는 투찰 시 불이익을 받을 수 있어, <b>발송이 차단</b>됩니다.
+      </div>
+      {% endif %}
+      {% if not detail.mailer_ready %}
+      <div style="font-size:12.5px; color:var(--red); margin-bottom:10px">
+        서버에 NCP_ACCESS_KEY / NCP_SECRET_KEY / NCP_SENDER_ADDRESS 환경변수가 설정되지 않아 실제 발송은 아직 안 됩니다.
+        제목·본문 작성/선택 UI는 미리 확인할 수 있습니다.
+      </div>
+      {% endif %}
+      <div style="font-size:12px; color:var(--navy); background:#f3f7ff; border:1px solid #dbe6fb;
+           border-radius:8px; padding:9px 12px; margin-bottom:12px">
+        선택 업체 중 혜택 수신동의를 완료한 <b>{{ detail.동의건수 }}곳</b>에는 <b>②광고</b> 메일이, 나머지에는
+        <b>①정보성</b> 메일이 <b>서버에서 자동으로 나눠</b> 발송됩니다. 아래 두 메일은 서버가 만든 확정본이라
+        <b>수정할 수 없습니다</b>(운영자가 법적 문구를 실수로 못 건드리게).
+      </div>
+      <div class="pill" style="margin-bottom:8px">{{ '{{업체명}}' }}·{{ '{{공고클릭링크}}' }}·{{ '{{수신거부링크}}' }} 은 발송 시 업체별로 자동 치환됩니다.</div>
+
+      <div style="border:1px solid var(--line); border-radius:9px; padding:12px 14px; margin-bottom:10px; background:#fbfcfe">
+        <div style="font-weight:700; font-size:12.5px; color:var(--ink); margin-bottom:6px">① 미동의 업체용 (정보성)</div>
+        <div style="font-size:12px; color:#555; margin-bottom:6px">제목: {{ detail.mail_subject }}</div>
+        <div style="white-space:pre-wrap; word-break:keep-all; font-size:12px; color:#333; max-height:170px; overflow:auto; line-height:1.55">{{ detail.mail_body }}</div>
+      </div>
+      <div style="border:1px solid #dbe6fb; border-radius:9px; padding:12px 14px; margin-bottom:12px; background:#f3f7ff">
+        <div style="font-weight:700; font-size:12.5px; color:var(--navy); margin-bottom:6px">② 수신동의 업체용 (광고)</div>
+        <div style="font-size:12px; color:#555; margin-bottom:6px">제목: {{ detail.mail_subject_ad }}</div>
+        <div style="white-space:pre-wrap; word-break:keep-all; font-size:12px; color:#333; max-height:170px; overflow:auto; line-height:1.55">{{ detail.mail_body_ad }}</div>
+      </div>
+
+      {% if detail.현장설명회지남 %}
+      <button class="btn" id="sendBtn" disabled style="background:#b7c1d6; cursor:not-allowed">현장설명회 종료 — 발송 불가</button>
+      {% else %}
+      <button class="btn" id="sendBtn" onclick="sendMail()">선택 업체에 발송 (<span id="selCount">0</span>곳)</button>
+      {% endif %}
+      <div id="sendMsg" style="margin-top:12px; font-size:13px"></div>
+
+      <div style="margin-top:18px; padding-top:14px; border-top:1px dashed var(--line)">
+        <label style="font-size:11.5px; color:var(--muted); display:block; margin-bottom:6px">
+          시연·확인용 테스트 발송 <span class="pill">· 이 주소 한 곳에만, 아래에서 고른 템플릿으로 보냅니다</span></label>
+        <input id="testEmail" type="email" placeholder="본인 이메일 주소" style="width:100%; margin-bottom:8px">
+        <div style="display:flex; gap:8px">
+          <button class="btn" style="flex:1; background:#51607a" onclick="sendTest('info')">① 미동의용 테스트</button>
+          <button class="btn" style="flex:1" onclick="sendTest('ad')">② 동의용 테스트</button>
+        </div>
+        <div id="testMsg" style="margin-top:8px; font-size:13px"></div>
+      </div>
+    </div>
+    {% else %}
+    <div class="panel"><div class="empty">왼쪽에서 공고를 선택하세요.</div></div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+const BID_CTX = {{ (detail.bid if detail else {}) | tojson }};   // 발송로그에 남길 공고 정보
+{% if stale %}
+// 캐시가 낡았거나 콜드 스타트라 목록이 비어있거나 오래됐을 수 있다 — home.html과
+// 같은 방식으로 자동 새로고침(사람이 버튼 누를 필요 없음).
+fetch('/refresh', {method:'POST'}).then(() => location.reload());
+{% endif %}
+function recipCheckboxes(){ return Array.from(document.querySelectorAll('.recip')); }
+function updateSelCount(){
+  const n = recipCheckboxes().filter(c => c.checked).length;
+  ['selCount', 'selCountTop'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = n;
+  });
+}
+function toggleAll(master){
+  // '관련성 낮음'·'오래된 이력'·'발송됨'(data-eligible=0)은 전체선택에서 제외한다.
+  // 예전엔 전부 켜버려서, 공고와 무관한 업체까지 한 번에 발송되는 사고가 있었다.
+  // 필요하면 사용자가 그 줄을 직접 체크할 수 있다(발송 자체를 막지는 않는다).
+  recipCheckboxes().forEach(c => c.checked = master.checked && c.dataset.eligible === '1');
+  updateSelCount();
+}
+document.addEventListener('change', e => { if (e.target.classList.contains('recip')) updateSelCount(); });
+updateSelCount();
+
+function changeSort(v){
+  const params = new URLSearchParams(location.search);
+  params.set('sort', v);
+  location.href = '/rescue?' + params.toString();
+}
+
+function filterBids(q){
+  q = (q || '').trim().toLowerCase();
+  document.querySelectorAll('#bidTable tr[data-danji]').forEach(tr => {
+    const name = (tr.dataset.danji || '').toLowerCase();
+    tr.style.display = (!q || name.includes(q)) ? '' : 'none';
+  });
+}
+
+function sendMail(){
+  const recipients = recipCheckboxes().filter(c => c.checked)
+    .map(c => ({업체명: c.dataset.name, 이메일: c.dataset.mail}));
+  // 사람이 시스템 추천을 뒤집은 것만 학습 라벨로 보낸다.
+  //  제외 = 기본 선택(eligible)이었는데 체크를 풀었다  → '이 공고엔 보내면 안 됨'
+  //  추가 = 기본 제외였는데 직접 체크했다              → '필터가 과했음'
+  // 업체 프로필까지 같이 남긴다 — 나중에 '왜 탈락했나'를 로그만으로 분석하려면
+  // 그때 화면에 보였던 근거(주력 분야·유사 이력)가 함께 있어야 한다.
+  const meta = c => ({업체명: c.dataset.name, 이메일: c.dataset.mail,
+                      유사도: parseFloat(c.dataset.sim || '0'),
+                      분야낙찰: parseInt(c.dataset.wins || '0', 10),
+                      주력분야: c.dataset.fields || '',
+                      근거공고: c.dataset.evidence || '',
+                      화면표시: c.dataset.flag || ''});
+  const excluded = recipCheckboxes().filter(c => !c.checked && c.dataset.eligible === '1').map(meta);
+  const added    = recipCheckboxes().filter(c =>  c.checked && c.dataset.eligible === '0').map(meta);
+  const msg = document.getElementById('sendMsg');
+  if (!recipients.length){ msg.textContent = '선택된 업체가 없습니다.'; return; }
+  const btn = document.getElementById('sendBtn');
+  btn.disabled = true;
+  msg.textContent = `${recipients.length}곳에 발송 중…`;
+  fetch('/send-mail', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({recipients, bid: BID_CTX, 제외: excluded, 추가: added})})
+    .then(r => {
+      const ct = r.headers.get('content-type') || '';
+      if (r.redirected || !ct.includes('application/json')) throw new Error('SESSION_EXPIRED');
+      return r.json();
+    })
+    .then(d => {
+      btn.disabled = false;
+      if (d.ok){
+        let t = `발송 완료 — 성공 ${d.성공} / 실패 ${d.실패}` + (d.건너뜀 ? ` / 건너뜀 ${d.건너뜀}` : '');
+        const fails = (d.결과 || []).filter(x => x.발송 === '실패');
+        if (fails.length) t += '\n실패: ' + fails.map(f => `${f.업체명}(${f.사유})`).join(', ');
+        const skips = (d.결과 || []).filter(x => x.발송 === '건너뜀');
+        if (skips.length) t += '\n건너뜀(빈도제한): ' + skips.map(f => f.업체명).join(', ');
+        msg.style.whiteSpace = 'pre-wrap';
+        msg.textContent = t;
+      } else {
+        msg.textContent = '오류: ' + d.error;
+      }
+    })
+    .catch(e => {
+      btn.disabled = false;
+      if (e.message === 'SESSION_EXPIRED') {
+        msg.textContent = '로그인이 만료되었습니다. 잠시 후 로그인 화면으로 이동합니다…';
+        setTimeout(()=>location.href='/login', 1300);
+        return;
+      }
+      msg.textContent = '오류: ' + e;
+    });
+}
+
+function sendTest(which){
+  const input = document.getElementById('testEmail');
+  const addr = input.value.trim();
+  const msg = document.getElementById('testMsg');
+  if (!addr){ msg.textContent = '이메일 주소를 입력하세요.'; return; }
+  localStorage.setItem('a2p_test_email', addr);
+  const label = which === 'ad' ? '②동의용(광고)' : '①미동의용(정보성)';
+  msg.textContent = `${label} 테스트 보내는 중…`;
+  fetch('/send-mail', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({template: which,
+      recipients: [{업체명: '테스트발송', 이메일: addr}],
+      bid: Object.assign({}, BID_CTX, {테스트: true})})})
+    .then(r => {
+      const ct = r.headers.get('content-type') || '';
+      if (r.redirected || !ct.includes('application/json')) throw new Error('SESSION_EXPIRED');
+      return r.json();
+    })
+    .then(d => {
+      if (d.ok && d.성공 > 0) msg.textContent = `${addr} 로 ${label} 메일을 보냈습니다 — 메일함 확인.`;
+      else msg.textContent = '오류: ' + (d.error || (d.결과 && d.결과[0] && d.결과[0].사유) || '실패');
+    })
+    .catch(e => {
+      if (e.message === 'SESSION_EXPIRED') {
+        msg.textContent = '로그인이 만료되었습니다. 잠시 후 로그인 화면으로 이동합니다…';
+        setTimeout(()=>location.href='/login', 1300);
+        return;
+      }
+      msg.textContent = '오류: ' + e;
+    });
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('a2p_test_email');
+  const input = document.getElementById('testEmail');
+  if (saved && input) input.value = saved;
+});
+</script>
+{% endblock %}

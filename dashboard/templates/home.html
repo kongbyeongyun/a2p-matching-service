@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% set page="home" %}
+{% block body %}
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:22px">
+  <h1 style="margin:0">A2P 모집중 공고 · 업체 매칭 현황</h1>
+  <button class="btn" id="refreshBtn" onclick="runRefresh()">공고 새로고침</button>
+</div>
+<div class="sub" id="ageLine">
+  {% if cache_age is not none %}최근 갱신 {{ cache_age }}초 전{% else %}아직 최신 데이터를 안 불러왔습니다{% endif %}
+  · 5분마다 자동으로 낡은 캐시를 다시 받아옵니다
+  {% if stale %}<span class="pill">· 최신 데이터를 백그라운드에서 불러오는 중…</span>{% endif %}
+</div>
+
+<div id="refreshMsg" style="display:none; margin-bottom:16px; padding:12px 16px; border-radius:10px;
+     background:#eef3fc; border:1px solid var(--line); font-size:13px"></div>
+
+<div class="cards">
+  <div class="card"><div class="n">{{ kpi.공고 }}</div><div class="l">모집중 A2P 공고</div></div>
+  <div class="card"><div class="n">{{ kpi.매칭업체합계 }}</div><div class="l">매칭 가능 건수</div></div>
+  <div class="card"><div class="n">{{ kpi.이메일가능 }}</div><div class="l">이메일 확보 업체(전체 원장)</div></div>
+  <div class="card"><div class="n">{{ kpi.전화가능 }}</div><div class="l">전화 확보 업체(전체 원장)</div></div>
+</div>
+
+<div class="cards" style="grid-template-columns:repeat(5,1fr)">
+  <div class="card"><div class="n">{{ send_stats.총발송 }}</div><div class="l">누적 이메일 발송(성공)</div></div>
+  <div class="card"><div class="n">{{ click_stats.고유업체 }}</div><div class="l">공고문 클릭 업체</div></div>
+  <div class="card"><div class="n">{{ click_rate }}%</div><div class="l">클릭률 (총 클릭÷총 발송)</div></div>
+  <a class="card" href="/consented" style="text-decoration:none; border-color:#bcccea; background:#f3f7ff">
+    <div class="n" style="color:var(--navy)">{{ consent_stats.동의업체 }}</div>
+    <div class="l">혜택 수신동의 업체 ↗</div></a>
+  <div class="card"><div class="n">{{ send_stats.오늘 }}</div><div class="l">오늘 발송</div></div>
+</div>
+
+<div class="panel">
+  <h2>분야별 공고 분포</h2>
+  {% if by_field %}
+  <div class="vbars">
+    {% for f,c in by_field %}
+    <div class="vcol" title="{{ f }} · {{ c }}건">
+      <div class="vcount">{{ c }}</div>
+      <div class="vbar" style="height:{{ (c/(by_field[0][1]))*150 }}px"></div>
+      <div class="vlabel">{{ f }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}<div class="empty">모집중 공고가 없습니다.</div>{% endif %}
+</div>
+
+<div class="panel">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px">
+    <h2 style="margin:0">최근 공고 <span class="pill">· 클릭하면 매칭업체 + 메일 발송</span></h2>
+    <select onchange="changeSort(this.value)">
+      {% for k, label in sort_options.items() %}
+      <option value="{{ k }}" {{ 'selected' if k==sort }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% if bids %}
+  <table>
+    <tr><th>구분</th><th>공고일</th><th>단지명</th><th>지역</th><th>분야</th><th>유형</th>
+        <th class="num">세대</th><th>마감</th><th class="num">매칭업체</th></tr>
+    {% for b in bids %}
+    {% set is_sent = b.bidNum in sent_bids %}
+    <tr onclick="location.href='/rescue?bid={{ b.번호 }}'"
+        style="cursor:pointer;{% if is_sent %} background:#f4f5f7; color:#9096a0{% endif %}">
+      <td><span class="tag {{ 't-re' if b.공고구분 in ('재공고','수정') else 't-new' }}">{{ b.공고구분 }}</span></td>
+      <td>{{ b.공고일 }}</td>
+      <td>{{ b.단지명 }}{% if is_sent %}<br><span class="tag" style="background:#e3e6ea; color:#5b616b">발송됨 {{ sent_at[b.bidNum] }}</span>{% endif %}</td>
+      <td>{{ b.지역 }}</td><td>{{ b.분야 }}</td>
+      <td><span class="tag t-type">{{ b.유형 }}</span></td>
+      <td class="num">{{ b.세대수 or '—' }}</td><td>{{ b.마감일시 }}</td>
+      <td class="num">{{ match_counts.get(b.번호, 0) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <div class="empty">모집중인 A2P 공고가 없습니다. 우측 상단 <b>공고 새로고침</b>을 눌러보세요.</div>
+  {% endif %}
+</div>
+
+<script>
+function changeSort(v){
+  const params = new URLSearchParams(location.search);
+  params.set('sort', v);
+  location.href = '/?' + params.toString();
+}
+function runRefresh(){
+  const btn = document.getElementById('refreshBtn');
+  const msg = document.getElementById('refreshMsg');
+  btn.disabled = true; btn.textContent = '가져오는 중…';
+  msg.style.display = 'block';
+  msg.textContent = 'K-APT·a2p.kr에서 모집중 공고를 다시 받아오고 있습니다. 잠시만 기다려주세요…';
+  fetch('/refresh', {method:'POST'})
+    .then(r => {
+      // 세션이 만료되면 서버가 /login 으로 리다이렉트한다 → JSON이 아니라 로그인 HTML이 온다.
+      // 그대로 r.json()을 하면 "Unexpected token '<'" 같은 개발자용 에러가 떠서, 여기서 먼저 걸러
+      // 사람이 읽을 안내로 바꾼다.
+      const ct = r.headers.get('content-type') || '';
+      if (r.redirected || !ct.includes('application/json')) {
+        throw new Error('SESSION_EXPIRED');
+      }
+      return r.json();
+    })
+    .then(d => {
+      if(d.ok){
+        msg.textContent = `완료: 모집중 공고 ${d.공고}건. 새로고침합니다…`;
+        setTimeout(()=>location.reload(), 700);
+      } else {
+        msg.textContent = '오류: ' + (d.error || '실패'); btn.disabled=false; btn.textContent='공고 새로고침';
+      }
+    })
+    .catch(e => {
+      if (e.message === 'SESSION_EXPIRED') {
+        msg.textContent = '로그인이 만료되었습니다. 잠시 후 로그인 화면으로 이동합니다…';
+        setTimeout(()=>location.href='/login', 1300);
+        return;
+      }
+      msg.textContent='오류: '+e; btn.disabled=false; btn.textContent='공고 새로고침';
+    });
+}
+{% if stale %}
+// 캐시가 낡았거나 콜드 스타트라 화면은 바로 뜨지만 데이터가 비어있을 수 있다 —
+// 사람이 버튼을 누를 필요 없이 자동으로 새로고침을 건다(같은 /refresh 경로).
+document.addEventListener('DOMContentLoaded', runRefresh);
+{% endif %}
+</script>
+{% endblock %}

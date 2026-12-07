@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}수집 이메일 출처 · A2P 매칭시스템{% endblock %}
+{% block body %}
+<h1>수집한 이메일 · 출처</h1>
+<div class="sub">확보 {{ stats.확보 }}곳 · 공개 이메일 없음 {{ stats.없음 }}곳 · 업체가 출처를 물으면 아래 '확인한 페이지'를 그대로 안내합니다.
+  · <a href="/collect" style="color:var(--navy); text-decoration:underline">수집 화면으로</a></div>
+<div class="panel">
+  {% if rows %}
+  <div class="scroll-box" style="max-height:75vh">
+  <table>
+    <tr><th>수집일시</th><th>업체명</th><th>상태</th><th>이메일</th><th>출처 유형</th><th>확인한 페이지</th><th>메모</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.수집일시 }}</td><td>{{ r.업체명 }}</td>
+      <td>{% if r.상태 == '확보' %}<span class="tag t-new">확보</span>{% else %}<span class="tag t-type">없음</span>{% endif %}</td>
+      <td>{{ r.이메일 or '' }}</td><td>{{ r.출처유형 or '' }}</td>
+      <td>{% if r.출처URL %}<a href="{{ r.출처URL }}" target="_blank" rel="noopener" style="color:var(--navy); text-decoration:underline">{{ r.출처URL[:60] }}</a>{% endif %}</td>
+      <td>{{ r.메모 or '' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% else %}<div class="empty">아직 수집한 이메일이 없습니다.</div>{% endif %}
+</div>
+{% endblock %}

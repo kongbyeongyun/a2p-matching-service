@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% set page="price" %}
+{% block body %}
+<h1>시세표 <span class="pill">(단위: 억, 낙찰금액 중앙값)</span></h1>
+<div class="sub">분야 × 유형 × 세대구간별 낙찰금액 — 매칭·협상 기준</div>
+
+<div class="panel" style="overflow:auto">
+  <table>
+    <tr><th>분야</th><th>유형</th>{% for b in bands %}<th class="num">{{ b }}</th>{% endfor %}</tr>
+    {% for r in rows %}
+    <tr>
+      <td><b>{{ r.분야 }}</b></td>
+      <td><span class="tag t-type">{{ r.유형 }}</span></td>
+      {% for b in bands %}
+        <td class="num">{{ '%.2f'|format(r[b]) if r[b] is not none else '·' }}</td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

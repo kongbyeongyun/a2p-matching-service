@@ -1,0 +1,52 @@
+# 이 저장소에는 '매칭서비스'에 쓰는 파일만 올린다(화이트리스트).
+# 같은 폴더의 분석 스크립트(LH·장기수선·공고문 예측·KG2B 등)와 엑셀·캐시는
+# 로컬에만 두고 올리지 않는다. 매칭서비스 파일을 새로 만들면 아래에 추가할 것.
+/*
+
+# ── 인프라·문서
+!/.gitignore
+!/.dockerignore
+!/Dockerfile
+!/README.md
+
+# ── 서비스 런타임 코드
+!/config.py
+!/fields.py
+!/classify.py
+!/ai_classify.py
+!/notice_matching.py
+!/vendor_data.py
+!/history_match.py
+!/mailer.py
+!/send_log.py
+!/unsubscribe.py
+!/marketing_consent.py
+!/email_sources.py
+!/click_track.py
+!/open_track.py
+!/link_crypto.py
+!/decision_log.py
+!/dashboard/
+
+# ── 서비스 데이터(vendor_index·price_table·phonebook·email_book·domain_status)는
+#    업체 정보가 들어 있어 저장소에 올리지 않고 파일로 따로 전달한다.
+# ── 키 파일(kapt_key.txt 등)도 당연히 올리지 않는다(화이트리스트에 없음).
+
+# ── 데이터 재생성·점검 스크립트
+!/collect.py
+!/전량수집.py
+!/aptinfo.py
+!/aptlist.py
+!/suui.py
+!/vendor_index_생성.py
+!/이력인덱스_생성.py
+!/email_domain_check.py
+!/ai_분류_백테스트.py
+!/ai_분류_표본_고정.json
+!/ai_분류_표본_검증.json
+
+# ── 화이트리스트 안에서도 제외
+dashboard/ubuntu@*
+__pycache__/
+*.pyc
+.DS_Store

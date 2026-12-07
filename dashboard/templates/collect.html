@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}이메일 수집 · A2P 매칭시스템{% endblock %}
+{% block body %}
+<h1>이메일 수집</h1>
+<div class="sub">
+  다음 자동발송 <b>{{ run }} 오전 10시</b> · 보낼 공고 = 공고일 {{ w0 }} ~ {{ w1 }} ·
+  이메일이 필요한 업체 <b>{{ total_need }}</b>곳 · 수집 완료 누적 {{ stats.확보 }}곳 (공개 이메일 없음 {{ stats.없음 }}곳)
+  · <a href="/collected" style="color:var(--navy); text-decoration:underline">수집 목록·출처 보기</a>
+</div>
+
+<div class="panel" style="background:#fffaf0; border-color:#f0dcae; font-size:13px; line-height:1.7">
+  <b>수집 원칙</b> — 업체가 <b>스스로 공개한 업무용 이메일</b>만, 사람이 직접 보고 붙여넣습니다.
+  이메일을 확인한 <b>페이지 주소</b>를 꼭 같이 넣어 주세요(민원 시 이 주소로 출처를 안내합니다).
+  프로그램·확장도구로 이메일을 자동 추출하는 것은 법(정보통신망법 제50조의2)으로 금지돼 있어 쓰지 않습니다.
+  공개된 이메일이 없으면 <b>[없음]</b>을 눌러 다음 목록에서 빼 주세요.
+</div>
+{% if stale %}<div class="pill" style="margin-bottom:10px">※ 공고 목록이 오래됐습니다. 메인 화면을 한 번 열면 새로고침됩니다.</div>{% endif %}
+
+{% for g in groups %}
+<div class="panel">
+  <h2>[{{ g.bid.분야 }}] {{ g.bid.단지명 }} — {{ g.bid.공고명 }}</h2>
+  <div class="pill" style="margin:-8px 0 10px">
+    {{ g.bid.지역 }} · 공고일 {{ g.bid.공고일 }} · 마감 {{ g.bid.마감일시 }} · 현장설명회 {{ g.bid.현장설명회 }}
+    · 발송 예정 <b>{{ g.when }}</b> · 수집 필요 {{ g.rows|length + g.more }}곳
+  </div>
+  {% if g.rows %}
+  <div class="scroll-box" style="max-height:none">
+  <table>
+    <tr><th>업체명</th><th>대표</th><th>전화</th><th>주소</th><th>찾기</th>
+        <th>이메일</th><th>출처 유형</th><th>확인한 페이지 주소</th><th></th></tr>
+    {% for c in g.rows %}
+    <tr data-name="{{ c.업체명 }}">
+      <td><b>{{ c.업체명 }}</b></td>
+      <td>{{ c.대표 }}</td>
+      <td>{{ c.전화 }}</td>
+      <td title="{{ c.주소 }}">{{ (c.주소 or '')[:18] }}</td>
+      <td><a target="_blank" rel="noopener" style="color:var(--navy); text-decoration:underline"
+             href="https://search.naver.com/search.naver?query={{ (c.업체명 ~ ' ' ~ (c.주소 or '').split(' ')[:2]|join(' '))|urlencode }}">네이버</a></td>
+      <td><input class="em" placeholder="name@company.co.kr" style="width:190px"></td>
+      <td><select class="st">{% for t in types %}<option>{{ t }}</option>{% endfor %}</select></td>
+      <td><input class="su" placeholder="https://..." style="width:210px"></td>
+      <td>
+        <button class="btn" onclick="save(this,'save')" style="padding:6px 11px">저장</button>
+        <button class="btn" onclick="save(this,'none')" style="padding:6px 11px; background:#8a94a6">없음</button>
+        <span class="msg pill"></span>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% if g.more %}<div class="pill" style="margin-top:8px">매칭 점수 하위 {{ g.more }}곳 더 있음 — <a href="/collect?all=1" style="text-decoration:underline">전체 보기</a></div>{% endif %}
+  {% else %}
+  <div class="empty">이 공고의 매칭 업체는 모두 이메일이 있거나 확인을 마쳤습니다.</div>
+  {% endif %}
+</div>
+{% else %}
+<div class="panel"><div class="empty">다음 발송에 나갈 공고가 아직 없습니다.</div></div>
+{% endfor %}
+
+<script>
+async function save(btn, action){
+  const tr = btn.closest('tr'), msg = tr.querySelector('.msg');
+  const body = {action, 업체명: tr.dataset.name,
+                이메일: tr.querySelector('.em').value.trim(),
+                출처유형: tr.querySelector('.st').value,
+                출처URL: tr.querySelector('.su').value.trim()};
+  msg.textContent = '저장 중…';
+  try{
+    const r = await fetch('/collect/save', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    const d = await r.json();
+    if(!d.ok){ msg.textContent = d.error || '실패'; msg.style.color = 'var(--red)'; return; }
+    tr.style.opacity = .4;
+    tr.querySelectorAll('input,select,button').forEach(e => e.disabled = true);
+    msg.textContent = action === 'none' ? '없음 처리' : '저장됨';
+    msg.style.color = 'var(--green)';
+  }catch(e){ msg.textContent = '네트워크 오류'; msg.style.color = 'var(--red)'; }
+}
+</script>
+{% endblock %}

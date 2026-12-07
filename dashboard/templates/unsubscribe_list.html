@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% set page="unsubscribed" %}
+{% block body %}
+<h1>수신거부 업체 목록 <span class="pill">· {{ rows|length }}곳</span></h1>
+<div class="sub">링크를 클릭한 업체 — 이후 모든 공고의 매칭·이메일 발송 대상에서 자동 제외됩니다</div>
+
+<div class="panel">
+  {% if rows %}
+  <input type="text" id="unsubSearch" placeholder="업체명·이메일로 찾기…" oninput="filterUnsub(this.value)"
+         style="width:100%; max-width:360px; margin-bottom:12px; font-size:13px">
+  <table id="unsubTable">
+    <tr><th>업체명</th><th>이메일</th><th>수신거부일시</th><th></th></tr>
+    {% for r in rows %}
+    <tr id="row-{{ loop.index }}" data-search="{{ r.업체명 }} {{ r.이메일 }}">
+      <td>{{ r.업체명 or '—' }}</td>
+      <td>{{ r.이메일 }}</td>
+      <td>{{ r.수신거부일시 }}</td>
+      <td><button class="btn" style="background:#7a869a; padding:5px 12px; font-size:12px"
+                  onclick="cancelUnsub('{{ r.이메일 }}', 'row-{{ loop.index }}')">취소</button></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <div class="empty">아직 수신거부한 업체가 없습니다.</div>
+  {% endif %}
+</div>
+
+<script>
+function filterUnsub(q){
+  q = (q || '').trim().toLowerCase();
+  document.querySelectorAll('#unsubTable tr[data-search]').forEach(tr => {
+    const hay = (tr.dataset.search || '').toLowerCase();
+    tr.style.display = (!q || hay.includes(q)) ? '' : 'none';
+  });
+}
+function cancelUnsub(email, rowId){
+  if (!confirm(email + ' 수신거부를 취소할까요? 다시 발송 대상에 포함됩니다.')) return;
+  fetch('/unsubscribed/remove', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({email})})
+    .then(r => r.json())
+    .then(d => {
+      if (d.ok){
+        const row = document.getElementById(rowId);
+        if (row) row.remove();
+      } else {
+        alert('오류: ' + (d.error || '실패'));
+      }
+    })
+    .catch(e => alert('오류: ' + e));
+}
+</script>
+{% endblock %}

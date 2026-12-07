@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공고로 이동 중 — 아파트 장터</title>
+<style>
+  :root{ --navy:#2F5597; --ink:#1f2733; --muted:#7a869a; }
+  *{ box-sizing:border-box; }
+  body{ font-family:-apple-system,"Apple SD Gothic Neo",sans-serif; background:#f4f6fa; margin:0;
+        min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;
+        word-break:keep-all; }
+  .box{ text-align:center; max-width:420px; width:100%; }
+  .brand{ font-size:15px; font-weight:800; color:var(--navy); letter-spacing:.3px; margin-bottom:18px; }
+  .spin{ width:44px; height:44px; margin:0 auto 18px; border:4px solid #dbe6fb; border-top-color:var(--navy);
+         border-radius:50%; animation:sp .8s linear infinite; }
+  @keyframes sp{ to{ transform:rotate(360deg); } }
+  h1{ font-size:18px; color:var(--ink); margin:0 0 6px; }
+  .sub{ font-size:13px; color:var(--muted); margin:0 0 22px; }
+  .perks{ list-style:none; padding:0; margin:0 0 20px; text-align:left; display:inline-block; }
+  .perks li{ font-size:13.5px; color:#3a4657; line-height:1.7; padding:2px 0; }
+  .perks li b{ color:var(--ink); }
+  .go{ font-size:13px; color:var(--muted); text-decoration:underline; }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="brand">A2P · 아파트 장터</div>
+  <div class="spin"></div>
+  <h1>요청하신 공고로 이동 중입니다</h1>
+  <p class="sub">아파트 장터로 투찰하면 이런 점이 좋아요</p>
+  <ul class="perks">
+    <li>🛡️ <b>서류 자동 검수</b> — 요청 서류·유효기간을 자동 확인해 누락 방지</li>
+    <li>⚡ <b>공통 서류 재사용</b> — 최초 1회 등록 후 반복 입력 없이 간편하게</li>
+    <li>📋 <b>분쟁 위험 사전 점검</b> — 공고 내용을 미리 검토해 위험 요소를 짚어드립니다</li>
+  </ul>
+  <a class="go" id="go" href="{{ dest }}">바로 이동하기 →</a>
+</div>
+<script>
+  setTimeout(function(){ location.replace({{ dest | tojson }}); }, 2000);
+</script>
+</body>
+</html>
